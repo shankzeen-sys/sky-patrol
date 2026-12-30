@@ -1,1719 +1,232 @@
 
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" dir="ltr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SKY PATROL PRO 13</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071521">
+<meta name="description" content="SKY PATROL — a 3D arcade flight exploration game with aircraft, dynamic weather, an aircraft hangar and rescue beacon missions.">
+<title>SKY PATROL — Complete Flight Edition</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#071522;color:white;font-family:Arial,sans-serif}
-button,select{font:inherit}
-#game{position:fixed;inset:0;background:linear-gradient(#16466c,#8ba9b5 65%,#173b4c);overflow:hidden}
-#sky{position:absolute;inset:0;width:100%;height:100%}
-.panel{position:absolute;inset:0;background:#071522ed;display:none;overflow:auto;padding:25px}
-.panel.active{display:block}
-h1{font-size:30px;letter-spacing:3px}
-h2{color:#7ce6ff}
-.menu{max-width:650px;margin:8vh auto;text-align:center}
-button{border:1px solid #6bdcff;background:#123c55;color:white;padding:13px 20px;margin:7px;border-radius:8px;cursor:pointer}
-button:active{background:#21718e}
-.card{background:#102b3c;border:1px solid #31546a;padding:15px;margin:10px;border-radius:12px}
-#hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;text-shadow:0 2px 5px #000}
-#controls{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;padding:15px}
-.control{font-size:24px;width:65px;height:65px;border-radius:50%;background:#102e48bb}
-#weatherLabel{color:#a7eaff}
+:root{color-scheme:dark;--bg:#061522;--panel:#0a2131eF;--line:#8dd9ef55;--text:#e9f8ff;--muted:#a9c5d3;--mint:#79f2bd;--gold:#ffd27a;--blue:#77d8ff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071521;color:var(--text);font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;user-select:none;-webkit-user-select:none}button,input,select{font:inherit}button{cursor:pointer}canvas{display:block;width:100%;height:100%;touch-action:none}#world{position:fixed;inset:0;z-index:0}#shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 42%,#04101b22 76%,#02091288 100%),linear-gradient(180deg,#06152222,transparent 35%,transparent 72%,#06152244)}
+#hud{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;pointer-events:none;font:700 11px ui-monospace,Consolas,monospace;letter-spacing:.08em} .hud-card{min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(145deg,#071827e8,#102f40bd);box-shadow:0 8px 26px #0006,inset 0 1px #ffffff18;backdrop-filter:blur(12px)}.hud-card span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hud-kicker{font-size:8px;letter-spacing:.19em;color:#8eb8c9;margin-bottom:5px}.hud-value{font-size:12px;color:#effbff}.hud-center{text-align:center}.hud-right{text-align:right}.hud-accent{color:var(--mint)}#weather-readout{position:fixed;z-index:5;top:calc(80px + env(safe-area-inset-top));left:12px;padding:7px 10px;border:1px solid #9bd9ed55;border-radius:8px;background:#071827c9;color:#d8f4ff;font:10px ui-monospace,monospace;letter-spacing:.1em;backdrop-filter:blur(8px);pointer-events:none}
+#controls{position:fixed;z-index:8;inset:0;pointer-events:none}#stick-zone{position:absolute;left:0;bottom:env(safe-area-inset-bottom);width:56%;height:47%;pointer-events:auto;touch-action:none}#stick-base{position:absolute;left:22px;bottom:22px;width:132px;height:132px;border-radius:50%;border:2px solid #8affc477;background:radial-gradient(circle,#0b1a2a22 35%,#0b1a2abf);box-shadow:0 0 20px #3dffa033;opacity:.72;pointer-events:none}#stick-knob{position:absolute;left:34px;top:34px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9eabb6 52%,#384d5b);box-shadow:0 5px 13px #000a;pointer-events:none}#throttle-wrap{position:absolute;right:20px;bottom:calc(128px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:5px;color:#e4f8ff;font:10px ui-monospace,monospace;letter-spacing:.13em;pointer-events:auto}#throttle{height:128px;width:35px;writing-mode:vertical-lr;direction:rtl;accent-color:#70e8b3}#ping{position:absolute;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:3px solid #9ef4d4;background:radial-gradient(circle at 35% 28%,#72e9c2,#157a76 58%,#07373e);color:#effff9;box-shadow:0 0 0 4px #061521aa,0 0 26px #4de3c377,inset 0 -7px 14px #001c1b99;font-size:11px;font-weight:900;letter-spacing:.08em;pointer-events:auto}#ping:active{transform:scale(.96)}#toolbar{position:absolute;left:10px;top:calc(126px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:7px;pointer-events:auto}.tool{width:42px;height:42px;border-radius:50%;border:1px solid #9fe8ff99;background:radial-gradient(circle at 35% 25%,#3a5566,#0a1822 70%);color:#dff8ff;box-shadow:0 0 0 3px #06121c99,0 0 12px #4fd8ff44,inset 0 2px 4px #ffffff22;display:grid;place-items:center;font-size:17px}.tool:active,.tool[aria-pressed=true]{background:linear-gradient(145deg,#24634f,#102d29);border-color:#7dffb4}.tool svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#1b4a60dc 0,#081b2bf2 60%,#030b13f7 100%);backdrop-filter:blur(9px)}.overlay[hidden]{display:none}.menu-shell{width:min(760px,96vw);max-height:min(92dvh,900px);overflow:auto;border:1px solid #8cd8ef55;background:linear-gradient(145deg,#0d2636f5,#061522f7);box-shadow:0 25px 90px #000b;padding:clamp(16px,3vw,28px);position:relative}.menu-shell:before{content:"";position:absolute;inset:9px;border:1px solid #8cd8ef22;pointer-events:none}.menu-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;position:relative}.kicker{font:10px ui-monospace,monospace;letter-spacing:.23em;color:var(--mint)}h1{font-size:clamp(34px,7vw,64px);line-height:1;margin:7px 0 0;font-weight:950;letter-spacing:.12em;text-shadow:0 0 28px #49bce866}.wallet{border:1px solid #ffd27a66;padding:10px 12px;border-radius:8px;color:var(--gold);font:800 12px ui-monospace,monospace;white-space:nowrap}.tabs{display:flex;flex-wrap:wrap;gap:7px;margin:22px 0 15px;position:relative}.tab,.secondary,.primary,.choice,.aircraft-card{border:1px solid #9bd9ed55;color:var(--text);background:linear-gradient(145deg,#173547,#0a1e2c);border-radius:7px;padding:10px 14px;font-weight:800;font-size:11px;letter-spacing:.1em}.tab.active,.choice.active{border-color:var(--mint);background:linear-gradient(145deg,#1d6657,#0b302d);box-shadow:0 0 18px #3bd39b22}.page{position:relative}.page[hidden]{display:none}.page-title{font-size:22px;letter-spacing:.08em;margin:8px 0}.page-copy{max-width:60ch;color:var(--muted);font-size:13px;line-height:1.7;margin:8px 0 18px}.primary{background:linear-gradient(135deg,#b8f5d2,#55c995);color:#06251c;border-color:#d5ffea;padding:14px 20px;box-shadow:0 0 24px #48d99b35}.secondary{background:#102b3b}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}.select-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;padding:12px;border:1px solid #8bc6dc33;background:#071a28aa;border-radius:8px}.select-row label{color:#a9c5d3;font-size:10px;letter-spacing:.12em}.select-row select,.select-row input[type=range]{max-width:55%;accent-color:#79f2bd}.select-row select{background:#0b2637;color:#e9f8ff;border:1px solid #8dd9ef55;border-radius:6px;padding:7px}.select-row strong{font:800 12px ui-monospace,monospace}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.aircraft-card{text-align:left;padding:12px;min-width:0;background:linear-gradient(145deg,#132f40,#081b29);letter-spacing:normal}.aircraft-card.selected{border-color:var(--mint);box-shadow:0 0 18px #48d99b22}.aircraft-card.locked{opacity:.82}.plane-art{height:86px;display:grid;place-items:center;color:var(--blue);background:radial-gradient(ellipse,#31566a77,transparent 72%);margin-bottom:5px}.plane-art svg{width:100%;height:80px}.aircraft-name{font-size:14px;font-weight:900;letter-spacing:.1em}.aircraft-desc{color:#a9c5d3;font-size:11px;line-height:1.5;margin:5px 0 9px;min-height:32px}.aircraft-status{font:800 10px ui-monospace,monospace;color:var(--mint)}.climate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.choice{text-align:left;display:flex;gap:9px;align-items:center;letter-spacing:normal}.choice b{display:block}.choice small{display:block;color:#a9c5d3;font-size:10px;margin-top:4px;line-height:1.4}.choice-icon{font-size:20px}.foot{margin-top:20px;text-align:right;font:9px ui-monospace,monospace;letter-spacing:.2em;color:#7da9ba}
+#pause-screen .menu-shell{width:min(420px,94vw);text-align:center}#toast{position:fixed;z-index:30;top:calc(94px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:11px 16px;border:1px solid #8deac5aa;background:#061b25ee;border-radius:8px;color:#dffff2;font:800 11px ui-monospace,monospace;letter-spacing:.08em;box-shadow:0 10px 35px #0008;opacity:0;pointer-events:none;transition:opacity .2s}#toast.show{opacity:1}#flash{position:fixed;inset:0;background:#d7f0ff;opacity:0;pointer-events:none;z-index:15}
+#cockpit-overlay{position:fixed;inset:0;z-index:6;display:none;pointer-events:none;color:#b9f1ff;text-shadow:0 0 9px #39bde8;font:10px ui-monospace,monospace;letter-spacing:.16em}
+#cockpit-overlay.active{display:block}
+.cockpit-reticle{position:absolute;left:50%;top:44%;width:48px;height:48px;transform:translate(-50%,-50%);border:1px solid #9deeffaa;border-radius:50%;box-shadow:0 0 18px #65d8ff55}
+.cockpit-reticle:before,.cockpit-reticle:after{content:"";position:absolute;background:#9deeffaa;left:50%;top:50%;transform:translate(-50%,-50%)}
+.cockpit-reticle:before{width:72px;height:1px}.cockpit-reticle:after{width:1px;height:72px}
+.cockpit-panel{position:absolute;left:-4%;right:-4%;bottom:-12%;height:34%;border-top:2px solid #6bbed899;border-radius:45% 45% 0 0/24% 24% 0 0;background:linear-gradient(180deg,#0b2539aa,#04111ff7 48%);box-shadow:0 -16px 55px #03101b88}
+.cockpit-readout{position:absolute;bottom:15%;left:8%;right:8%;display:flex;justify-content:space-between;color:#bcecff}
+.cockpit-readout b{display:block;font-size:13px;color:#eaffff;margin-top:5px}
+.cockpit-rail{position:absolute;top:8%;left:6%;right:6%;height:1px;background:linear-gradient(90deg,transparent,#80dcf777,transparent)}
+@media(max-width:620px){#hud{left:6px;right:6px;gap:4px}.hud-card{padding:6px 6px;border-radius:7px}.hud-kicker{font-size:7px}.hud-value{font-size:9px}#weather-readout{top:calc(64px + env(safe-area-inset-top));left:7px;font-size:8px;padding:6px 7px}#toolbar{top:calc(103px + env(safe-area-inset-top));left:7px;gap:5px}.tool{width:35px;height:35px;font-size:14px}#stick-base{left:13px;bottom:13px;width:112px;height:112px}#stick-knob{width:52px;height:52px;left:29px;top:29px}#ping{width:76px;height:76px;right:12px;bottom:calc(13px + env(safe-area-inset-bottom));font-size:9px}#throttle-wrap{right:14px;bottom:calc(104px + env(safe-area-inset-bottom))}#throttle{height:105px}.menu-shell{padding:15px}.grid{grid-template-columns:1fr 1fr}.aircraft-card{padding:8px}.plane-art{height:62px}.plane-art svg{height:58px}.aircraft-desc{font-size:10px}.climate-grid{grid-template-columns:1fr 1fr}.tabs{margin:14px 0 10px}.tab{padding:9px 10px;font-size:9px}}
+@media(orientation:landscape) and (max-height:540px){#hud{top:5px}.hud-card{padding:5px 7px}.hud-kicker{display:none}#toolbar{top:58px;flex-direction:row}#weather-readout{top:58px}#stick-base{width:90px;height:90px;bottom:8px}#stick-knob{width:44px;height:44px;left:22px;top:22px}#ping{width:68px;height:68px;bottom:8px}#throttle-wrap{bottom:82px}#throttle{height:80px}.menu-shell{max-height:94dvh;padding:14px}.menu-head h1{font-size:32px}.tabs{margin:10px 0}.page-copy{margin:6px 0 10px}.plane-art{height:48px}.plane-art svg{height:48px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="game">
-<canvas id="sky"></canvas>
+<div id="world"></div><div id="shade"></div><div id="flash"></div><div id="cockpit-overlay"><div class="cockpit-rail"></div><div class="cockpit-reticle"></div><div class="cockpit-panel"></div><div class="cockpit-readout"><span>SPD<b id="cockpitSpeed">000</b></span><span>ALT<b id="cockpitAlt">000</b></span><span>HDG<b id="cockpitHeading">000°</b></span></div></div>
 <div id="hud">
-<div>SKY PATROL<br><span id="weatherLabel">CLEAR SKY</span></div>
-<div>SCORE: <span id="score">0</span></div>
+ <div class="hud-card"><span class="hud-kicker" data-i18n="missionControl">MISSION CONTROL</span><span class="hud-value" id="scoreHud">SCORE 0000</span><span class="hud-value hud-accent" id="missionHud">BEACONS 0 / 3</span></div>
+ <div class="hud-card hud-center"><span class="hud-kicker" data-i18n="flightTelemetry">FLIGHT TELEMETRY</span><span class="hud-value" id="telemetry">SPD 000 · ALT 000</span><span class="hud-value" id="headingHud">HDG 000°</span></div>
+ <div class="hud-card hud-right"><span class="hud-kicker">SKY PATROL</span><span class="hud-value hud-accent" id="stateHud">STANDBY</span><span class="hud-value" id="creditsHud">CREDITS 0</span></div>
 </div>
+<div id="weather-readout">ATMOSPHERE <b id="weatherHud">CLEAR</b></div>
 <div id="controls">
-<button class="control" id="left">◀</button>
-<button class="control" id="up">▲</button>
-<button class="control" id="down">▼</button>
-<button class="control" id="right">▶</button>
-</div>
-</div>
+ <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+ <div id="toolbar">
+  <button class="tool" id="pauseBtn" aria-label="Pause" title="Pause">Ⅱ</button>
+  <button class="tool" id="viewBtn" aria-label="Switch camera" title="Switch camera">◉</button>
+  <button class="tool" id="cockpitBtn" aria-label="Cockpit view" title="Cockpit view">⌖</button>
 
-<section id="home" class="panel active">
-<div class="menu">
-<h1>SKY PATROL</h1>
-<h2>PRO 13 • AIR OPERATIONS</h2>
-<p>WELCOME PILOT</p>
-<button onclick="startGame()">START FLIGHT</button>
-<button onclick="showPanel('hangar')">AIRCRAFT HANGAR</button>
-<button onclick="showPanel('settings')">SETTINGS</button>
-<button onclick="showPanel('climate')">CLIMATE CONTROL</button>
+  <button class="tool" id="climateBtn" aria-label="Climate" title="Climate">☁</button>
+  <button class="tool" id="soundBtn" aria-label="Sound" title="Sound">♫</button>
+  <button class="tool" id="fullscreenBtn" aria-label="Full screen" title="Full screen">⛶</button>
+ </div>
+ <div id="throttle-wrap"><input id="throttle" type="range" min="30" max="100" value="56"><span data-i18n="speed">SPEED</span></div>
+ <button id="ping" data-i18n="beaconPing">BEACON<br>PING</button>
 </div>
-</section>
-
-<section id="hangar" class="panel">
-<h1>AIRCRAFT HANGAR</h1>
-<div id="aircraftList"></div>
-<button onclick="showPanel('home')">BACK</button>
-</section>
-
-<section id="settings" class="panel">
-<h1>SETTINGS</h1>
-<div class="card">
-<label>LANGUAGE</label>
-<select id="language">
-<option value="en">English</option>
-<option value="ar">العربية</option>
-</select>
+<div id="toast"></div>
+<div class="overlay" id="menuScreen">
+ <div class="menu-shell">
+  <div class="menu-head"><div><div class="kicker" data-i18n="kicker">FLIGHT OPERATIONS / AIRBASE</div><h1>SKY PATROL</h1></div><div class="wallet"><span data-i18n="credits">CREDITS</span> <b id="walletCredits">0</b> ◈</div></div>
+  <nav class="tabs"><button class="tab active" data-page="home" data-i18n="home">HOME</button><button class="tab" data-page="hangar" data-i18n="hangar">HANGAR</button><button class="tab" data-page="settings" data-i18n="settings">SETTINGS</button><button class="tab" data-page="climate" data-i18n="climate">CLIMATE</button></nav>
+  <section class="page" id="page-home"><h2 class="page-title" data-i18n="ready">READY FOR FLIGHT</h2><p class="page-copy" data-i18n="intro">Fly through the open sky, collect rescue beacons and explore changing weather. Keep clear of the islands and enjoy the flight.</p><div class="select-row"><label data-i18n="selectedAircraft">SELECTED AIRCRAFT</label><strong id="selectedPlaneName">ASTER</strong></div><div class="select-row"><label data-i18n="missionBrief">MISSION BRIEF</label><strong id="missionBrief">COLLECT 3 BEACONS</strong></div><div class="actions"><button class="primary" id="startBtn" data-i18n="start">START FLIGHT</button><button class="secondary" data-open="hangar" data-i18n="openHangar">OPEN HANGAR</button></div></section>
+  <section class="page" id="page-hangar" hidden><h2 class="page-title" data-i18n="hangarTitle">AIRCRAFT HANGAR</h2><p class="page-copy" data-i18n="hangarIntro">Choose an aircraft. Earn credits by completing beacon flights and unlock additional fictional aircraft.</p><div class="grid" id="aircraftGrid"></div></section>
+  <section class="page" id="page-settings" hidden><h2 class="page-title" data-i18n="settingsTitle">PREFERENCES</h2><div class="select-row"><label data-i18n="language">LANGUAGE</label><select id="language"><option value="en">English</option><option value="ar">العربية</option></select></div><div class="select-row"><label data-i18n="volume">MASTER VOLUME</label><input id="volume" type="range" min="0" max="100" value="65"><strong id="volumeValue">65%</strong></div><div class="select-row"><label data-i18n="mute">MUTE SOUND</label><input id="mute" type="checkbox"></div><div class="select-row"><label data-i18n="quality">VISUAL QUALITY</label><select id="quality"><option value="auto">Auto</option><option value="high">High</option><option value="balanced">Balanced</option></select></div><p class="page-copy" data-i18n="settingsNote">Settings are saved on this device. High quality may reduce performance on older phones.</p></section>
+  <section class="page" id="page-climate" hidden><h2 class="page-title" data-i18n="climateTitle">WEATHER CONTROL</h2><p class="page-copy" data-i18n="climateIntro">Choose a weather preset or let the atmosphere change dynamically.</p><div class="climate-grid" id="climateGrid"></div></section>
+  <div class="foot" data-i18n="footer">SKY PATROL • COMPLETE FLIGHT EDITION</div>
+ </div>
 </div>
-<div class="card">
-<label>MASTER VOLUME</label>
-<input id="volume" type="range" min="0" max="100" value="70">
-<span id="volumeValue">70%</span>
-</div>
-<div class="card">
-<label><input id="mute" type="checkbox"> MUTE SOUND</label>
-</div>
-<button onclick="showPanel('home')">BACK</button>
-</section>
+<div class="overlay" id="pauseScreen" hidden><div class="menu-shell"><div class="kicker" data-i18n="flightSystem">FLIGHT SYSTEM</div><h2 class="page-title" data-i18n="paused">FLIGHT PAUSED</h2><p class="page-copy" data-i18n="pauseCopy">Your aircraft is holding its current position.</p><div class="actions"><button class="primary" id="resumeBtn" data-i18n="resume">RESUME FLIGHT</button><button class="secondary" id="pauseMenuBtn" data-i18n="returnMenu">RETURN TO AIRBASE</button></div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
 
-<section id="climate" class="panel">
-<h1>CLIMATE CONTROL</h1>
-<div class="card">
-<button onclick="setWeather('CLEAR')">CLEAR</button>
-<button onclick="setWeather('CLOUDY')">CLOUDY</button>
-<button onclick="setWeather('RAIN')">RAIN</button>
-<button onclick="setWeather('STORM')">STORM</button>
-<button onclick="setWeather('DYNAMIC')">DYNAMIC</button>
-</div>
-<button onclick="showPanel('home')">BACK</button>
-</section>
-</body>
-</html>
+/* SKY PATROL — single-file flight exploration edition.
+   Core loop: fly, avoid terrain, collect glowing rescue beacons, earn credits, unlock aircraft.
+   All visual pulses are non-damaging signal effects; there are no weapons or attack mechanics. */
 
-<script>
-const canvas=document.getElementById("sky");
-const ctx=canvas.getContext("2d");
-
-let W=0,H=0;
-let running=false;
-let score=0;
-let credits=Number(localStorage.getItem("skyCredits")||0);
-let selected=localStorage.getItem("skyAircraft")||"ASTER";
-let weather="CLEAR";
-let plane={x:0,y:0,tilt:0};
-let clouds=[];
-let rain=[];
-let keys={};
-let last=0;
-
-const aircraft=[
-{name:"ASTER",cost:0,description:"Balanced aircraft"},
-{name:"KESTREL",cost:320,description:"Advanced aircraft"},
-{name:"ZEPHYR",cost:650,description:"Agile aircraft"},
-{name:"NOVA",cost:1050,description:"Premium aircraft"}
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const STORAGE='skyPatrolCompleteV1';
+const PLANES=[
+ {id:'aster',name:'ASTER',desc:'Balanced explorer · stable handling',ar:'طائرة استكشاف متوازنة وسهلة التحكم',cost:0,color:0x79cde9,speed:94,turn:1.0,climb:1.0},
+ {id:'kestrel',name:'KESTREL',desc:'Agile airframe · responsive turning',ar:'هيكل رشيق واستجابة أسرع للانعطاف',cost:350,color:0xe9c878,speed:105,turn:1.25,climb:1.0},
+ {id:'zephyr',name:'ZEPHYR',desc:'Efficient cruiser · smooth long flights',ar:'طائرة اقتصادية للرحلات الطويلة',cost:600,color:0x79e8bd,speed:100,turn:.95,climb:1.2},
+ {id:'nova',name:'NOVA',desc:'Advanced prototype · high performance',ar:'نموذج متقدم بأداء مرتفع',cost:950,color:0xc2a2ff,speed:118,turn:1.12,climb:1.25}
 ];
-
-function resize(){
-W=canvas.width=innerWidth;
-H=canvas.height=innerHeight;
-plane.x=W/2;
-plane.y=H*.72;
-clouds=Array.from({length:35},()=>({
-x:Math.random()*W,
-y:Math.random()*H*.65,
-s:35+Math.random()*75,
-v:.15+Math.random()*.5
-}));
-}
-addEventListener("resize",resize);
-resize();
-
-function showPanel(id){
-document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
-if(id)document.getElementById(id).classList.add("active");
-}
-
-function startGame(){
-showPanel(null);
-running=true;
-plane.x=W/2;
-plane.y=H*.72;
-}
-
-function setWeather(value){
-weather=value;
-document.getElementById("weatherLabel").textContent=value;
-rain=[];
-if(value==="RAIN"||value==="STORM"){
-for(let i=0;i<180;i++)rain.push({
-x:Math.random()*W,y:Math.random()*H,
-v:5+Math.random()*9
-});
-}
-}
-
-function saveCredits(){
-localStorage.setItem("skyCredits",credits);
-}
-
-function renderHangar(){
-const list=document.getElementById("aircraftList");
-list.innerHTML="<div class='card'>AVAILABLE CREDITS: "+credits+"</div>";
-aircraft.forEach(a=>{
-const unlocked=a.cost===0||JSON.parse(localStorage.getItem("skyUnlocked")||'["ASTER"]').includes(a.name);
-const card=document.createElement("div");
-card.className="card";
-const title=document.createElement("h2");
-title.textContent=a.name;
-const desc=document.createElement("p");
-desc.textContent=a.description;
-const button=document.createElement("button");
-button.textContent=selected===a.name?"SELECTED":unlocked?"SELECT AIRCRAFT":"UNLOCK • "+a.cost+" CREDITS";
-button.onclick=()=>{
-let owned=JSON.parse(localStorage.getItem("skyUnlocked")||'["ASTER"]');
-if(!owned.includes(a.name)){
-if(credits<a.cost)return alert("Not enough credits");
-credits-=a.cost;
-owned.push(a.name);
-localStorage.setItem("skyUnlocked",JSON.stringify(owned));
-saveCredits();
-}
-selected=a.name;
-localStorage.setItem("skyAircraft",selected);
-renderHangar();
+const LANG={
+ en:{missionControl:'MISSION CONTROL',flightTelemetry:'FLIGHT TELEMETRY',kicker:'FLIGHT OPERATIONS / AIRBASE',home:'HOME',hangar:'HANGAR',settings:'SETTINGS',climate:'CLIMATE',ready:'READY FOR FLIGHT',intro:'Fly through the open sky, collect rescue beacons and explore changing weather. Keep clear of the islands and enjoy the flight.',selectedAircraft:'SELECTED AIRCRAFT',missionBrief:'MISSION BRIEF',start:'START FLIGHT',openHangar:'OPEN HANGAR',hangarTitle:'AIRCRAFT HANGAR',hangarIntro:'Choose an aircraft. Earn credits by completing beacon flights and unlock additional fictional aircraft.',settingsTitle:'PREFERENCES',language:'LANGUAGE',volume:'MASTER VOLUME',mute:'MUTE SOUND',quality:'VISUAL QUALITY',settingsNote:'Settings are saved on this device. High quality may reduce performance on older phones.',climateTitle:'WEATHER CONTROL',climateIntro:'Choose a weather preset or let the atmosphere change dynamically.',footer:'SKY PATROL • COMPLETE FLIGHT EDITION',credits:'CREDITS',speed:'SPEED',beaconPing:'BEACON<br>PING',flightSystem:'FLIGHT SYSTEM',paused:'FLIGHT PAUSED',pauseCopy:'Your aircraft is holding its current position.',resume:'RESUME FLIGHT',returnMenu:'RETURN TO AIRBASE',mission:'MISSION',beacons:'BEACONS',clear:'Clear sky',cloudy:'Cloud layers',rain:'Rain and wind',storm:'Storm front',dynamic:'Dynamic weather',weatherClear:'CLEAR',weatherCloudy:'CLOUDY',weatherRain:'RAIN',weatherStorm:'STORM',selected:'SELECTED',unlocked:'UNLOCKED',unlock:'UNLOCK',cost:'COST',need:'NEED',missionComplete:'BEACON ROUTE COMPLETE',reward:'CREDITS EARNED',pingReady:'SIGNAL SENT — BEACON MARKED',pingFar:'Move closer to a beacon before sending a signal.',terrainWarning:'TERRAIN NEARBY — GAIN ALTITUDE',newStage:'NEW BEACON ROUTE',allDone:'ALL ROUTES COMPLETE',flightTime:'FLIGHT TIME',standby:'STANDBY',inFlight:'IN FLIGHT',saved:'SETTINGS SAVED'},
+ ar:{missionControl:'مركز المهمة',flightTelemetry:'بيانات الطيران',kicker:'عمليات الطيران / القاعدة الجوية',home:'الرئيسية',hangar:'الحظيرة',settings:'الإعدادات',climate:'المناخ',ready:'جاهز للإقلاع',intro:'حلّق في السماء واجمع منارات الإنقاذ واستكشف تغيرات الطقس. ابتعد عن الجزر واستمتع بالطيران.',selectedAircraft:'الطائرة المختارة',missionBrief:'ملخص المهمة',start:'ابدأ الطيران',openHangar:'افتح الحظيرة',hangarTitle:'حظيرة الطائرات',hangarIntro:'اختر طائرتك. اكسب الرصيد بإكمال رحلات المنارات وافتح طائرات خيالية إضافية.',settingsTitle:'التفضيلات',language:'اللغة',volume:'مستوى الصوت',mute:'كتم الصوت',quality:'جودة الرسوميات',settingsNote:'تُحفظ الإعدادات على هذا الجهاز. قد تؤثر الجودة العالية في أداء الهواتف الأقدم.',climateTitle:'التحكم بالمناخ',climateIntro:'اختر حالة جوية أو اترك الطقس يتغير تلقائياً.',footer:'SKY PATROL • إصدار الطيران الكامل',credits:'الرصيد',speed:'السرعة',beaconPing:'إشارة<br>المنارة',flightSystem:'نظام الطيران',paused:'الطيران متوقف مؤقتاً',pauseCopy:'تحافظ الطائرة على موقعها الحالي.',resume:'استئناف الطيران',returnMenu:'العودة إلى القاعدة',mission:'المهمة',beacons:'المنارات',clear:'سماء صافية',cloudy:'غيوم',rain:'مطر ورياح',storm:'جبهة عاصفة',dynamic:'طقس متغير',weatherClear:'صافٍ',weatherCloudy:'غائم',weatherRain:'ممطر',weatherStorm:'عاصفة',selected:'مختارة',unlocked:'مفتوحة',unlock:'فتح',cost:'السعر',need:'ينقصك',missionComplete:'اكتمل مسار المنارات',reward:'الرصيد المكتسب',pingReady:'تم إرسال الإشارة — تم تحديد المنارة',pingFar:'اقترب من منارة قبل إرسال الإشارة.',terrainWarning:'تضاريس قريبة — زد الارتفاع',newStage:'مسار منارات جديد',allDone:'اكتملت جميع المسارات',flightTime:'مدة الطيران',standby:'استعداد',inFlight:'في الجو',saved:'تم حفظ الإعدادات'}
 };
-card.append(title,desc,button);
-list.appendChild(card);
-});
+let state={credits:0,unlocked:['aster'],selected:'aster',lang:'en',volume:65,mute:false,quality:'auto',weather:'dynamic',best:0,stage:1};
+try{const s=JSON.parse(localStorage.getItem(STORAGE)||'{}');state={...state,...s};if(!Array.isArray(state.unlocked))state.unlocked=['aster'];}catch(e){}
+const tr=k=>(LANG[state.lang]||LANG.en)[k]||k;
+function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(e){}}
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),1900)}
+
+// Renderer and scene
+const root=$('world');
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(max-width:700px)').matches?1.35:1.7));
+renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc7df);scene.fog=new THREE.FogExp2(0x9bc7df,.00072);
+const camera=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.1,4200);
+const hemi=new THREE.HemisphereLight(0xc9e7ff,0x263e48,2.1);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe6c6,3.2);sun.position.set(-260,430,-180);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x6ab8e8,.75);fill.position.set(260,100,300);scene.add(fill);
+const mat=(color,roughness=.7,metalness=.05)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const oceanMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uColorA:{value:new THREE.Color(0x07506d)},uColorB:{value:new THREE.Color(0x0d8096)}},vertexShader:`uniform float uTime;varying vec2 vUv;varying float vWave;void main(){vUv=uv;vec3 p=position;float w=sin(p.x*.035+uTime*1.1)*.48+cos(p.y*.026-uTime*.82)*.36+sin((p.x+p.y)*.014+uTime*.55)*.32;p.z+=w;vWave=w;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:`uniform vec3 uColorA;uniform vec3 uColorB;varying vec2 vUv;varying float vWave;void main(){float bands=.5+.5*sin(vUv.x*180.+vUv.y*70.+vWave*2.);float light=smoothstep(.72,.98,bands)*.17;vec3 c=mix(uColorA,uColorB,clamp(vUv.y*.45+.22+vWave*.08,0.,1.));c+=vec3(.30,.48,.56)*light;gl_FragColor=vec4(c,1.);}`});
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600,100,100),oceanMat);ocean.rotation.x=-Math.PI/2;ocean.position.y=0;ocean.receiveShadow=true;scene.add(ocean);
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(28,24,16),new THREE.MeshBasicMaterial({color:0xffe0aa}));sunBall.position.set(-650,480,-1250);scene.add(sunBall);
+const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(68,20,12),new THREE.MeshBasicMaterial({color:0xffc98d,transparent:true,opacity:.09,depthWrite:false}));sunGlow.position.copy(sunBall.position);scene.add(sunGlow);
+
+// Aircraft models
+function makeAircraft(id){
+ const info=PLANES.find(p=>p.id===id)||PLANES[0],g=new THREE.Group(),paint=mat(info.color,.38,.42),dark=mat(0x1b2b38,.55,.42),glass=new THREE.MeshPhysicalMaterial({color:0x6fc8e8,metalness:.25,roughness:.12,transparent:true,opacity:.77,clearcoat:1}),white=mat(0xdce9ee,.42,.3);
+ const fus=new THREE.Mesh(new THREE.CylinderGeometry(.42,.64,6.6,20,1).rotateX(Math.PI/2),paint);fus.castShadow=true;g.add(fus);
+
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(.43,1.9,20).rotateX(-Math.PI/2),white);nose.position.z=-4.15;nose.castShadow=true;g.add(nose);
+
+ const wing=new THREE.Mesh(new THREE.BoxGeometry(9.4,.22,2.5),paint);wing.position.set(0,-.08,.12);wing.castShadow=true;g.add(wing);
+ const wingEdge=new THREE.Mesh(new THREE.BoxGeometry(8.9,.08,.18),dark);wingEdge.position.set(0,-.17,-.94);g.add(wingEdge);
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(3.3,.16,1.15),paint);tail.position.set(0,.1,2.65);g.add(tail);
+ const fin=new THREE.Mesh(new THREE.BoxGeometry(.2,1.45,1.55),paint);fin.position.set(0,.68,2.7);fin.castShadow=true;g.add(fin);
+ const canopy=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),glass);canopy.scale.set(.55,.42,1.45);canopy.position.set(0,.48,-1.05);g.add(canopy);
+ const engine=new THREE.Mesh(new THREE.CylinderGeometry(.22,.31,.35,16).rotateX(Math.PI/2),dark);engine.position.z=3.35;g.add(engine);
+ const glow=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),new THREE.MeshBasicMaterial({color:0x67d9ff,transparent:true,opacity:.75}));glow.position.z=3.56;g.add(glow);
+ const navL=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0x55ff9a}));navL.position.set(-4.65,0,.2);g.add(navL);const navR=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xff6d64}));navR.position.set(4.65,0,.2);g.add(navR);
+ g.userData={glow,info};return g;
 }
+let player=makeAircraft(state.selected);player.position.set(0,145,0);scene.add(player);
+function replacePlane(){const p=player.position.clone(),r=player.rotation.clone();scene.remove(player);player=makeAircraft(state.selected);player.position.copy(p);player.rotation.copy(r);scene.add(player);}
 
-function drawCloud(c){
-ctx.fillStyle="rgba(235,245,250,.72)";
-ctx.beginPath();
-ctx.arc(c.x,c.y,c.s*.35,0,Math.PI*2);
-ctx.arc(c.x+c.s*.35,c.y-c.s*.12,c.s*.42,0,Math.PI*2);
-ctx.arc(c.x+c.s*.7,c.y,c.s*.32,0,Math.PI*2);
-ctx.fill();
+// Clouds, islands and ships
+const clouds=[],islands=[],ships=[],airTraffic=[];
+const cloudMat=new THREE.MeshStandardMaterial({color:0xf0f6fa,roughness:1,transparent:true,opacity:.88});
+function makeCloud(x,y,z,scale=1){const group=new THREE.Group();for(let i=0;i<8;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(rand(13,25),12,9),cloudMat);s.position.set(rand(-26,26),rand(-6,7),rand(-18,18));s.scale.set(1.35,.72,1);group.add(s);}group.position.set(x,y,z);group.scale.setScalar(scale);scene.add(group);clouds.push(group);return group;}
+for(let i=0;i<34;i++)makeCloud(rand(-950,950),rand(150,390),rand(-1700,600),rand(.65,1.55));
+const rockMat=[mat(0x536b70,.96),mat(0x647b7a,.95),mat(0x415b65,.95)],snowMat=mat(0xc7d7d9,.92),islandSand=mat(0x82948a,.95);
+function makeIsland(x,z,scale=1){const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(0,rand(70,115),rand(45,76),9,2),islandSand);base.position.y=22;base.castShadow=true;base.receiveShadow=true;g.add(base);const n=rand(75,125);const peak=new THREE.Mesh(new THREE.ConeGeometry(n,rand(145,260),9,3),rockMat[Math.floor(Math.random()*rockMat.length)]);peak.position.y=90;peak.castShadow=true;peak.receiveShadow=true;g.add(peak);if(Math.random()>.35){const cap=new THREE.Mesh(new THREE.ConeGeometry(n*.28,peak.geometry.parameters.height*.26,8),snowMat);cap.position.y=peak.position.y+peak.geometry.parameters.height*.32;g.add(cap);}g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);islands.push(g);}
+for(let i=0;i<20;i++)makeIsland(rand(-1050,1050),rand(-3000,900),rand(.65,1.4));
+const shipHull=mat(0x263d4c,.55,.35),shipDeck=mat(0x9aaeb5,.7,.15),shipGlass=mat(0x4ca3bd,.25,.3);
+function makeShip(x,z){const g=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(12,4,42),shipHull);hull.position.y=4;g.add(hull);const bow=new THREE.Mesh(new THREE.ConeGeometry(7,11,4).rotateY(Math.PI/4).rotateX(Math.PI/2),shipHull);bow.position.set(0,4,-24);g.add(bow);const cabin=new THREE.Mesh(new THREE.BoxGeometry(9,9,10),shipDeck);cabin.position.set(0,10,3);g.add(cabin);const bridge=new THREE.Mesh(new THREE.BoxGeometry(6,4,4),shipGlass);bridge.position.set(0,16,2);g.add(bridge);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,15,8),shipDeck);mast.position.set(0,22,-4);g.add(mast);g.position.set(x,0,z);scene.add(g);ships.push(g);}
+for(let i=0;i<9;i++)makeShip(rand(-800,800),rand(-2600,500));
+
+function makeTraffic(){const g=makeAircraft(['aster','kestrel','zephyr'][Math.floor(Math.random()*3)]);g.scale.setScalar(rand(.52,.75));g.position.set(rand(-420,420),rand(110,300),rand(-1500,400));g.rotation.y=rand(-.4,.4);scene.add(g);airTraffic.push({mesh:g,phase:rand(0,7),origin:g.position.clone(),speed:rand(4,11)});}
+for(let i=0;i<8;i++)makeTraffic();
+
+// Rescue beacons — collectible navigation markers, not targets
+const beacons=[];
+function makeBeacon(x,z,y=rand(90,220)){const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(8,1.05,10,32),new THREE.MeshBasicMaterial({color:0x79ffd0,transparent:true,opacity:.95}));g.add(ring);const inner=new THREE.Mesh(new THREE.SphereGeometry(2.2,16,12),new THREE.MeshBasicMaterial({color:0xd9fff0}));g.add(inner);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.35,.55,10,8),mat(0x6ed9c1,.45,.3));stem.position.y=-7;g.add(stem);const light=new THREE.PointLight(0x61ffca,3,65,2);g.add(light);g.position.set(x,y,z);scene.add(g);beacons.push({mesh:g,active:true,phase:rand(0,7)});}
+for(let i=0;i<7;i++)makeBeacon(rand(-260,260),rand(-1900,-350));
+
+// Weather and rain
+const rainCount=650,rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=rand(-360,360);rainPos[i*3+1]=rand(-30,340);rainPos[i*3+2]=rand(-430,120);}
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb8e6ff,size:1.45,transparent:true,opacity:.6,depthWrite:false}));rain.visible=false;scene.add(rain);
+const weatherSets=['dynamic','clear','cloudy','rain','storm'];let weatherBlend=0,lightningTimer=0,lightningFlash=0;
+function activeWeather(){if(state.weather!=='dynamic')return state.weather;return 'dynamic';}
+function weatherName(){const w=state.weather==='dynamic'?(weatherBlend>.78?'storm':weatherBlend>.42?'rain':weatherBlend>.18?'cloudy':'clear'):state.weather;return tr(({clear:'weatherClear',cloudy:'weatherCloudy',rain:'weatherRain',storm:'weatherStorm'})[w]||'weatherClear');}
+function setWeatherLook(dt){const target=state.weather==='dynamic'?.15+.85*(.5+.5*Math.sin(elapsed*.035+1.4)):({clear:0,cloudy:.22,rain:.58,storm:1})[state.weather];weatherBlend+=(target-weatherBlend)*Math.min(1,dt*.24);const storm=weatherBlend;const sky=new THREE.Color(0x9bc7df).lerp(new THREE.Color(0x3e536b),storm*.72);scene.background.copy(sky);scene.fog.color.copy(sky);scene.fog.density=.00072+storm*.0011;sun.intensity=3.2-storm*1.8;hemi.intensity=2.1-storm*.85;oceanMat.uniforms.uColorA.value.set(0x07506d).lerp(new THREE.Color(0x142f48),storm*.7);oceanMat.uniforms.uColorB.value.set(0x0d8096).lerp(new THREE.Color(0x405a68),storm*.7);rain.visible=storm>.42;rain.material.opacity=.16+storm*.55;$('weatherHud').textContent=weatherName();}
+
+// Mission state and flight physics
+let running=false,paused=false,gameOver=false,elapsed=0,stageBeacons=0,stageGoal=3,flightSeconds=0,score=0,routeAwarded=false;
+let throttle=56,steerX=0,steerY=0,yaw=0,verticalSpeed=0,bank=0,pitch=0,shake=0,pulseTime=0,viewMode=0,cockpitMode=false;
+const velocity=V(),forward=V(0,0,-1),camTarget=V();
+let lastTime=performance.now();
+function startFlight(){running=true;paused=false;gameOver=false;elapsed=0;stageBeacons=0;stageGoal=3;flightSeconds=0;routeAwarded=false;score=0;player.position.set(0,145,0);player.rotation.set(0,0,0);yaw=0;verticalSpeed=0;bank=0;pitch=0;steerX=steerY=0;throttle=56;$('throttle').value='56';$('menuScreen').hidden=true;$('pauseScreen').hidden=true;updateHud();startAudio();toast(tr('newStage'));}
+function pauseFlight(){if(!running||paused)return;paused=true;$('pauseScreen').hidden=false;setEngineLevel(0);}
+function resumeFlight(){if(!running)return;paused=false;$('pauseScreen').hidden=true;$('menuScreen').hidden=true;setEngineLevel(1);}
+function finishRoute(){if(routeAwarded)return;routeAwarded=true;const reward=120+Math.min(state.stage,8)*35;state.credits+=reward;state.best=Math.max(state.best,score);save();stageBeacons=stageGoal;toast(`${tr('missionComplete')} · +${reward} ${tr('credits')}`);renderWallet();if(state.stage<5){state.stage++;save();setTimeout(()=>{if(running&&!paused){stageBeacons=0;routeAwarded=false;for(let i=0;i<3;i++)makeBeacon(player.position.x+rand(-230,230),player.position.z-rand(700,1450),rand(100,230));toast(tr('newStage'));updateHud();}},2500);}else{running=false;gameOver=true;setTimeout(()=>openMenu('home'),1800);}}
+function pingBeacon(){if(!running||paused)return;let best=null,dist=Infinity;for(const b of beacons){if(!b.active)continue;const d=player.position.distanceTo(b.mesh.position);if(d<dist){dist=d;best=b;}}if(!best||dist>82){toast(tr('pingFar'));pulseTime=0;return;}best.active=false;best.mesh.userData.pulse=1;scene.remove(best.mesh);const ix=beacons.indexOf(best);if(ix>=0)beacons.splice(ix,1);stageBeacons++;score+=250;flightSeconds+=1;toast(tr('pingReady'));const p=best.mesh.position.clone();createPulse(p);makeBeacon(player.position.x+rand(-230,230),player.position.z-rand(750,1450),rand(90,225));updateHud();if(stageBeacons>=stageGoal)finishRoute();}
+const pulses=[];function createPulse(pos){const m=new THREE.Mesh(new THREE.TorusGeometry(5,.45,8,36),new THREE.MeshBasicMaterial({color:0x7dffd3,transparent:true,opacity:.9}));m.position.copy(pos);m.rotation.x=0;scene.add(m);pulses.push({mesh:m,age:0});}
+
+function updateHud(){const speed=Math.round(throttle*(PLANES.find(p=>p.id===state.selected)?.speed||94)/100);const alt=Math.max(0,Math.round(player.position.y));const deg=((THREE.MathUtils.radToDeg(yaw)%360)+360)%360;$('scoreHud').textContent=`SCORE ${String(score).padStart(4,'0')}`;$('missionHud').textContent=`${tr('beacons')} ${stageBeacons} / ${stageGoal}`;$('telemetry').textContent=`SPD ${String(speed).padStart(3,'0')} · ALT ${String(alt).padStart(3,'0')}`;$('headingHud').textContent=`HDG ${String(Math.round(deg)).padStart(3,'0')}°`;$('stateHud').textContent=running?tr('inFlight'):tr('standby');$('creditsHud').textContent=`${tr('credits')} ${state.credits}`;}
+
+// Audio: quiet synthesized engine and wind ambience, user-controlled
+let audioCtx=null,master=null,engineOsc=null,engineGain=null,windSource=null,windGain=null;
+function startAudio(){if(state.mute||state.volume===0)return;try{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();master=audioCtx.createGain();master.gain.value=state.volume/100;master.connect(audioCtx.destination);engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=72;engineGain=audioCtx.createGain();engineGain.gain.value=.0001;engineOsc.connect(engineGain);engineGain.connect(master);engineOsc.start();const n=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.18;windSource=audioCtx.createBufferSource();windSource.buffer=n;windSource.loop=true;windGain=audioCtx.createGain();windGain.gain.value=.0001;windSource.connect(windGain);windGain.connect(master);windSource.start();}else audioCtx.resume();setEngineLevel(running?1:0);}catch(e){}}
+function setEngineLevel(on){if(!audioCtx||!engineGain)return;const t=audioCtx.currentTime;engineGain.gain.cancelScheduledValues(t);engineGain.gain.setTargetAtTime(on&&!state.mute?(.012+throttle*.00045):.0001,t,.18);if(windGain){windGain.gain.cancelScheduledValues(t);windGain.gain.setTargetAtTime((on&&!state.mute)? .018 : .0001,t,.35);}if(engineOsc)engineOsc.frequency.setTargetAtTime(58+throttle*1.15,t,.2);}
+function applyAudio(){if(!state.mute&&running&&!audioCtx)startAudio();if(master&&audioCtx){master.gain.setTargetAtTime(state.mute?0:state.volume/100,audioCtx.currentTime,.08);}if(state.mute)setEngineLevel(0);else if(running&&!paused)setEngineLevel(1);}
+
+// UI localization, menus and save state
+function planeSvg(color){return `<svg viewBox="0 0 180 100" aria-hidden="true"><path d="M90 5 L100 49 L175 75 L171 85 L100 68 L96 92 L84 92 L80 68 L9 85 L5 75 L80 49 Z" fill="#879eaa" stroke="${color}" stroke-width="2.5"/><path d="M90 7 L96 81 L90 97 L84 81 Z" fill="#dce9ee"/><path d="M86 23 L94 23 L96 45 L84 45 Z" fill="#18384a"/></svg>`;}
+function renderWallet(){$('walletCredits').textContent=state.credits.toLocaleString(state.lang==='ar'?'ar':'en');$('creditsHud').textContent=`${tr('credits')} ${state.credits}`;}
+function renderHangar(){const box=$('aircraftGrid');box.innerHTML='';for(const p of PLANES){const unlocked=state.unlocked.includes(p.id),selected=state.selected===p.id,card=document.createElement('button');card.className='aircraft-card'+(selected?' selected':'')+(!unlocked?' locked':'');card.type='button';const desc=state.lang==='ar'?p.ar:p.desc;const status=selected?tr('selected'):unlocked?tr('unlocked'):`${tr('cost')}: ${p.cost} ◈`;card.innerHTML=`<div class="plane-art">${planeSvg('#'+p.color.toString(16).padStart(6,'0'))}</div><div class="aircraft-name">${p.name}</div><div class="aircraft-desc">${desc}</div><div class="aircraft-status">${status}</div>`;card.addEventListener('click',()=>{if(unlocked){state.selected=p.id;replacePlane();save();renderMenu();showPage('hangar');}else if(state.credits>=p.cost){state.credits-=p.cost;state.unlocked.push(p.id);state.selected=p.id;replacePlane();save();renderMenu();showPage('hangar');toast(`${p.name} · ${tr('unlocked')}`);}else{toast(`${tr('need')}: ${p.cost-state.credits} ◈`);}});box.appendChild(card);}}
+
+function showPage(name){document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!=='page-'+name);document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===name));}
+function renderClimate(){const box=$('climateGrid');box.innerHTML='';const items=[['dynamic','◌',tr('dynamic'),'Auto-changing sky, clouds and storms'],['clear','☀',tr('clear'),'Bright visibility and calm sea'],['cloudy','☁',tr('cloudy'),'Soft cloud layers and haze'],['rain','☂',tr('rain'),'Rainfall with darker clouds'],['storm','ϟ',tr('storm'),'Heavy weather and distant lightning']];for(const [id,icon,label,desc] of items){const b=document.createElement('button');b.type='button';b.className='choice'+(state.weather===id?' active':'');b.innerHTML=`<span class="choice-icon">${icon}</span><span><b>${label}</b><small>${state.lang==='ar'?({'dynamic':'سماء متغيرة تلقائياً','clear':'رؤية واضحة وبحر هادئ','cloudy':'طبقات غيوم وضباب خفيف','rain':'هطول المطر وغيوم داكنة','storm':'طقس قوي وبرق بعيد'})[id]:desc}</small></span>`;b.onclick=()=>{state.weather=id;save();renderClimate();setWeatherLook(.1);};box.appendChild(b);}}
+function renderMenu(){document.documentElement.lang=state.lang;document.documentElement.dir=state.lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;if(LANG[state.lang][key])el.innerHTML=tr(key);});$('language').value=state.lang;$('volume').value=state.volume;$('volumeValue').textContent=state.volume+'%';$('mute').checked=state.mute;$('quality').value=state.quality;$('selectedPlaneName').textContent=state.selected.toUpperCase();$('missionBrief').textContent=state.lang==='ar'?`اجمع ${stageGoal} منارات مضيئة`: `COLLECT ${stageGoal} GLOWING BEACONS`;$('startBtn').textContent=running?tr('resume'):tr('start');renderWallet();renderHangar();renderClimate();}
+function openMenu(page='home'){running=false;paused=false;$('pauseScreen').hidden=true;$('menuScreen').hidden=false;renderMenu();showPage(page);setEngineLevel(0);updateHud();}
+function closeMenu(){if(!running)startFlight();else{$('menuScreen').hidden=true;paused=false;}}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.open)));
+$('startBtn').addEventListener('click',()=>{if(running&&paused)resumeFlight();else startFlight();});$('pauseBtn').addEventListener('click',pauseFlight);$('resumeBtn').addEventListener('click',resumeFlight);$('pauseMenuBtn').addEventListener('click',()=>openMenu('home'));
+$('language').addEventListener('change',e=>{state.lang=e.target.value;save();renderMenu();showPage('settings');updateHud();});$('volume').addEventListener('input',e=>{state.volume=+e.target.value;$('volumeValue').textContent=state.volume+'%';save();applyAudio();});$('mute').addEventListener('change',e=>{state.mute=e.target.checked;save();applyAudio();});$('quality').addEventListener('change',e=>{state.quality=e.target.value;save();applyQuality();toast(tr('saved'));});$('climateBtn').addEventListener('click',()=>{if(running&&!paused){paused=true;$('pauseScreen').hidden=true;setEngineLevel(0);} $('menuScreen').hidden=false;renderMenu();showPage('climate');});$('soundBtn').addEventListener('click',()=>{state.mute=!state.mute;save();$('mute').checked=state.mute;applyAudio();toast(state.mute?'SOUND OFF':'SOUND ON');});$('ping').addEventListener('click',pingBeacon);
+$('viewBtn').addEventListener('click',()=>{viewMode=(viewMode+1)%3;cockpitMode=false;player.visible=true;$('cockpit-overlay').classList.remove('active');toast(viewMode===0?'CHASE VIEW':viewMode===1?'WIDE VIEW':'CLOSE VIEW');});$('cockpitBtn').addEventListener('click',()=>{cockpitMode=!cockpitMode;player.visible=!cockpitMode;$('cockpit-overlay').classList.toggle('active',cockpitMode);toast(cockpitMode?'COCKPIT VIEW':'EXTERNAL VIEW');});$('fullscreenBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){toast('FULL SCREEN NOT AVAILABLE');}});
+
+// Joystick controls: horizontal steers, vertical climbs or descends
+const zone=$('stick-zone'),base=$('stick-base'),knob=$('stick-knob');let pointerId=null,stickOrigin={x:0,y:0};function setStick(x,y){const r=base.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=x-cx,dy=y-cy;const max=43,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}knob.style.transform=`translate(${dx}px,${dy}px)`;steerX=clamp(dx/max,-1,1);steerY=clamp(dy/max,-1,1);}
+zone.addEventListener('pointerdown',e=>{if(pointerId!==null)return;pointerId=e.pointerId;zone.setPointerCapture(pointerId);setStick(e.clientX,e.clientY);});zone.addEventListener('pointermove',e=>{if(e.pointerId===pointerId)setStick(e.clientX,e.clientY);});function releaseStick(e){if(pointerId===null||e.pointerId!==pointerId)return;pointerId=null;steerX=steerY=0;knob.style.transform='translate(0,0)';}zone.addEventListener('pointerup',releaseStick);zone.addEventListener('pointercancel',releaseStick);$('throttle').addEventListener('input',e=>{throttle=+e.target.value;setEngineLevel(running&&!paused?1:0);});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(running&&!paused)pauseFlight();else if(paused)resumeFlight();}if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')steerX=-1;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')steerX=1;if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')steerY=-1;if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')steerY=1;if(e.code==='Space'){e.preventDefault();pingBeacon();}});window.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))steerX=0;if(['ArrowUp','ArrowDown','w','s'].includes(e.key))steerY=0;});
+
+// Flight update, terrain avoidance and scene animation
+let frameCount=0;function updateFlight(dt){if(!running||paused)return;elapsed+=dt;flightSeconds+=dt;const info=PLANES.find(p=>p.id===state.selected)||PLANES[0];const targetBank=-steerX*.62*info.turn;bank+=(targetBank-bank)*Math.min(1,dt*3.4);yaw+=steerX*dt*.72*info.turn*(.45+throttle/100);const desiredPitch=-steerY*.38;pitch+=(desiredPitch-pitch)*Math.min(1,dt*2.6);const climbInput=-steerY;verticalSpeed+=(climbInput*26*info.climb-verticalSpeed*.66)*dt;const speed=(28+throttle*.82)*info.speed/94;const windX=Math.sin(elapsed*.23)*weatherBlend*4.8;forward.set(Math.sin(yaw),0,-Math.cos(yaw));player.position.x+=(forward.x*speed+windX)*dt;player.position.z+=forward.z*speed*dt;player.position.y=clamp(player.position.y+verticalSpeed*dt,32,560);player.rotation.set(pitch,yaw,bank,'YXZ');player.userData.glow.material.opacity=.4+throttle/180;
+ // Terrain proximity warning and gentle arcade bounce
+ let near=false;for(const island of islands){const dx=player.position.x-island.position.x,dz=player.position.z-island.position.z,dist=Math.hypot(dx,dz);if(dist<105&&player.position.y<205){near=true;player.position.y=Math.min(560,player.position.y+dt*34);shake=Math.max(shake,.22);}}
+ if(near&&Math.floor(elapsed*2)%4===0)toast(tr('terrainWarning'));
+ // Infinite ocean follows the aircraft
+ ocean.position.x=player.position.x;ocean.position.z=player.position.z;
+ // Wrap scenery to keep the horizon populated
+ for(const c of clouds){c.position.x+=Math.sin(elapsed*.08+c.position.z*.001)*dt*2.2;if(c.position.z>player.position.z+750)c.position.z=player.position.z-rand(900,1900);if(c.position.z<player.position.z-2100)c.position.z=player.position.z+rand(900,1600);}
+ for(const island of islands){if(island.position.z>player.position.z+550)island.position.z=player.position.z-rand(1600,2900);if(island.position.z<player.position.z-3300)island.position.z=player.position.z+rand(1100,2300);}
+ for(const s of ships){s.position.x+=Math.sin(elapsed*.12+s.position.z*.01)*dt*2.4;s.rotation.y=Math.sin(elapsed*.08+s.position.x*.003)*.08;if(s.position.z>player.position.z+650)s.position.z=player.position.z-rand(1300,2600);if(s.position.z<player.position.z-3200)s.position.z=player.position.z+rand(1000,2200);}
+ for(const a of airTraffic){const m=a.mesh;m.position.x=a.origin.x+Math.sin(elapsed*.18+a.phase)*100;m.position.y=a.origin.y+Math.sin(elapsed*.38+a.phase)*12;m.position.z+=a.speed*dt;if(m.position.z>player.position.z+550){m.position.z=player.position.z-rand(1000,1900);a.origin.x=rand(-450,450);a.origin.y=rand(110,320);a.phase=rand(0,7);}m.rotation.y=Math.atan2(Math.cos(elapsed*.18+a.phase)*18,-a.speed);m.rotation.z=Math.sin(elapsed*.18+a.phase)*.12;}
+ for(const b of beacons){b.mesh.rotation.y+=dt*.8;b.mesh.position.y+=Math.sin(elapsed*1.6+b.phase)*dt*1.2;}
+ for(const p of pulses){p.age+=dt;p.mesh.scale.setScalar(1+p.age*5);p.mesh.material.opacity=Math.max(0,1-p.age/1.15);if(p.age>1.15){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();pulses.splice(pulses.indexOf(p),1);}}
+ if(elapsed>180){elapsed=0;score+=25;}
+ if(frameCount%20===0)updateHud();setEngineLevel(1);
 }
-
-function drawPlane(){
-ctx.save();
-ctx.translate(plane.x,plane.y);
-ctx.rotate(plane.tilt);
-ctx.fillStyle="#c8dce8";
-ctx.beginPath();
-ctx.moveTo(0,-38);
-ctx.lineTo(13,15);
-ctx.lineTo(62,30);
-ctx.lineTo(58,38);
-ctx.lineTo(8,29);
-ctx.lineTo(6,43);
-ctx.lineTo(-6,43);
-ctx.lineTo(-8,29);
-ctx.lineTo(-58,38);
-ctx.lineTo(-62,30);
-ctx.lineTo(-13,15);
-ctx.closePath();
-ctx.fill();
-ctx.fillStyle="#315b77";
-ctx.beginPath();
-ctx.ellipse(0,0,7,17,0,0,Math.PI*2);
-ctx.fill();
-ctx.restore();
-}
-
-function update(dt){
-if(keys.left||keys.ArrowLeft)plane.x-=330*dt;
-if(keys.right||keys.ArrowRight)plane.x+=330*dt;
-if(keys.up||keys.ArrowUp)plane.y-=250*dt;
-if(keys.down||keys.ArrowDown)plane.y+=250*dt;
-
-plane.x=Math.max(65,Math.min(W-65,plane.x));
-plane.y=Math.max(100,Math.min(H-70,plane.y));
-
-plane.tilt=keys.left||keys.ArrowLeft?-.18:
-keys.right||keys.ArrowRight?.18:0;
-
-clouds.forEach(c=>{
-c.x-=c.v*dt*60;
-if(c.x<-120){c.x=W+120;c.y=Math.random()*H*.65;}
-});
-
-if(weather==="DYNAMIC"&&Math.random()<.001){
-setWeather(["CLEAR","CLOUDY","RAIN"][Math.floor(Math.random()*3)]);
-}
-
-rain.forEach(r=>{
-r.x-=2;
-r.y+=r.v;
-if(r.y>H){r.y=-20;r.x=Math.random()*W;}
-});
-
-score+=dt*2;
-document.getElementById("score").textContent=Math.floor(score);
-}
-
-function draw(){
-let dark=weather==="STORM"?.48:weather==="RAIN"?.25:0;
-ctx.clearRect(0,0,W,H);
-let g=ctx.createLinearGradient(0,0,0,H);
-g.addColorStop(0,weather==="STORM"?"#172a43":"#16466c");
-g.addColorStop(.7,weather==="STORM"?"#536a79":"#8ba9b5");
-g.addColorStop(1,"#173b4c");
-ctx.fillStyle=g;
-ctx.fillRect(0,0,W,H);
-
-clouds.forEach(drawCloud);
-
-if(weather==="RAIN"||weather==="STORM"){
-ctx.strokeStyle="rgba(210,235,255,.55)";
-ctx.lineWidth=1;
-rain.forEach(r=>{
-ctx.beginPath();
-ctx.moveTo(r.x,r.y);
-ctx.lineTo(r.x-5,r.y+15);
-ctx.stroke();
-});
-}
-
-if(weather==="STORM"&&Math.random()<.006){
-ctx.fillStyle="rgba(220,240,255,.22)";
-ctx.fillRect(0,0,W,H);
-}
-
-drawPlane();
-}
-
-function loop(t){
-let dt=Math.min((t-last)/1000||0,.04);
-last=t;
-if(running)update(dt);
-draw();
-requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
-
-["left","right","up","down"].forEach(id=>{
-const b=document.getElementById(id);
-b.addEventListener("pointerdown",e=>{e.preventDefault();keys[id]=true;});
-["pointerup","pointerleave","pointercancel"].forEach(ev=>
-b.addEventListener(ev,()=>keys[id]=false));
-});
-
-addEventListener("keydown",e=>keys[e.key]=true);
-addEventListener("keyup",e=>keys[e.key]=false);
-
-document.getElementById("volume").oninput=e=>{
-document.getElementById("volumeValue").textContent=e.target.value+"%";
-};
-
-renderHangar();
-setWeather("CLEAR");
-  
-// =====================================
-// SKY PATROL - MISSION SYSTEM
-// =====================================
-
-const missionStages = [
-  { title: "FLIGHT TRAINING", duration: 30, reward: 100 },
-  { title: "ADVANCED FLIGHT", duration: 45, reward: 150 },
-  { title: "EXTENDED PATROL", duration: 60, reward: 220 },
-  { title: "ELITE PILOT", duration: 90, reward: 350 }
-];
-
-let missionStage = 0;
-let missionElapsed = 0;
-let missionCompleted = false;
-
-const missionUI = document.createElement("div");
-
-missionUI.id = "missionDisplay";
-
-missionUI.style.cssText = `
-position:absolute;
-left:12px;
-bottom:105px;
-width:230px;
-padding:13px;
-background:rgba(5,20,35,.82);
-border:1px solid #65d9ff;
-border-radius:10px;
-color:white;
-font-size:12px;
-z-index:5;
-pointer-events:none;
-`;
-
-document.getElementById("game").appendChild(missionUI);
-
-function updateMissionDisplay(){
-
-  const stage = missionStages[
-    Math.min(missionStage,missionStages.length-1)
-  ];
-
-  const progress = Math.min(
-    100,
-    missionElapsed/stage.duration*100
-  );
-
-  missionUI.innerHTML = `
-    <div style="color:#75e4ff;font-weight:bold">
-      CURRENT MISSION
-    </div>
-
-    <div style="font-size:15px;margin:7px 0">
-      ${stage.title}
-    </div>
-
-    <div style="height:7px;background:#24394a;border-radius:8px;overflow:hidden">
-      <div style="
-        width:${progress}%;
-        height:100%;
-        background:linear-gradient(90deg,#24a9df,#8af0ff);
-      "></div>
-    </div>
-
-    <div style="margin-top:7px">
-      FLIGHT TIME: ${Math.floor(missionElapsed)} / ${stage.duration}s
-    </div>
-
-    <div style="color:#ffd879;margin-top:5px">
-      REWARD: ${stage.reward} CREDITS
-    </div>
-  `;
-}
-
-function completeMission(){
-
-  const stage = missionStages[
-    Math.min(missionStage,missionStages.length-1)
-  ];
-
-  credits += stage.reward;
-
-  saveCredits();
-
-  missionStage++;
-
-  missionElapsed = 0;
-
-  missionCompleted = true;
-
-  renderHangar();
-
-  const notice = document.createElement("div");
-
-  notice.style.cssText = `
-    position:absolute;
-    top:35%;
-    left:50%;
-    transform:translate(-50%,-50%);
-    background:rgba(5,25,40,.95);
-    border:2px solid #75e4ff;
-    border-radius:15px;
-    padding:25px;
-    text-align:center;
-    width:85%;
-    max-width:350px;
-    z-index:20;
-  `;
-
-  notice.innerHTML = `
-    <h2 style="color:#75e4ff">MISSION COMPLETE</h2>
-    <p>${stage.title}</p>
-    <h2 style="color:#ffd879">
-      +${stage.reward} CREDITS
-    </h2>
-    <p>Excellent flight, pilot.</p>
-    <button id="missionContinue">CONTINUE</button>
-  `;
-
-  document.getElementById("game").appendChild(notice);
-
-  document.getElementById("missionContinue").onclick=()=>{
-    notice.remove();
-  };
-}
-
-// Connect mission progression to the existing flight engine.
-
-const originalMissionUpdate = update;
-
-update = function(dt){
-
-  originalMissionUpdate(dt);
-
-  if(!missionCompleted){
-
-    missionElapsed += dt;
-
-    const stage = missionStages[
-      Math.min(missionStage,missionStages.length-1)
-    ];
-
-    if(missionElapsed >= stage.duration){
-      completeMission();
-    }
-
-  }
-
-  updateMissionDisplay();
-};
-
-// Reset mission timer when a new flight starts.
-
-const originalMissionStart = startGame;
-
-startGame = function(){
-
-  missionElapsed = 0;
-  missionCompleted = false;
-
-  originalMissionStart();
-
-  updateMissionDisplay();
-};
-
-updateMissionDisplay();
- 
-// =====================================
-// SKY PATROL PRO
-// PART 4 - ADVANCED HANGAR DISPLAY
-// =====================================
-
-(function(){
-
-const hangar = document.getElementById("hangar");
-
-const showcase = document.createElement("div");
-
-showcase.id = "advancedHangar";
-
-showcase.style.cssText = `
-  max-width:750px;
-  margin:20px auto;
-  padding:22px;
-  border-radius:16px;
-  border:1px solid #3985a5;
-  background:linear-gradient(145deg,#153b50,#071725);
-  text-align:center;
-`;
-
-showcase.innerHTML = `
-  <div style="
-    color:#7ce6ff;
-    letter-spacing:3px;
-    font-size:12px;
-  ">AIRCRAFT SHOWROOM</div>
-
-  <div id="hangarAircraftVisual" style="
-    height:160px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    position:relative;
-    overflow:hidden;
-    background:
-      radial-gradient(ellipse,#315d75 0%,transparent 65%);
-  ">
-    <svg viewBox="0 0 300 150"
-      style="width:90%;max-height:145px">
-
-      <defs>
-        <linearGradient id="planeMetal" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#f0f8ff"/>
-          <stop offset="50%" stop-color="#91b5c9"/>
-          <stop offset="100%" stop-color="#365a73"/>
-        </linearGradient>
-      </defs>
-
-      <path d="
-        M150 8
-        L160 66
-        L265 105
-        L270 117
-        L163 95
-        L160 135
-        L177 145
-        L175 150
-        L125 150
-        L123 145
-        L140 135
-        L137 95
-        L30 117
-        L35 105
-        L140 66
-        Z"
-        fill="url(#planeMetal)"
-        stroke="#d7efff"
-        stroke-width="2"/>
-
-      <path d="M143 45 L157 45 L155 85 L145 85Z"
-        fill="#23465e"/>
-
-      <path d="M146 17 L154 17 L155 35 L145 35Z"
-        fill="#b9eaff"/>
-
-    </svg>
-  </div>
-
-  <h2 id="hangarSelectedName">ASTER</h2>
-
-  <p style="color:#b5d7e8">
-    SELECTED AIRCRAFT
-  </p>
-
-  <div style="
-    display:flex;
-    justify-content:space-around;
-    flex-wrap:wrap;
-    gap:10px;
-    margin-top:15px;
-  ">
-    <div>
-      <div style="color:#7ce6ff">CREDITS</div>
-      <h2 id="hangarCredits">0</h2>
-    </div>
-
-    <div>
-      <div style="color:#7ce6ff">UNLOCKED</div>
-      <h2 id="hangarUnlocked">1 / 4</h2>
-    </div>
-  </div>
-`;
-
-hangar.insertBefore(showcase,hangar.firstChild);
-
-const oldRenderHangar = renderHangar;
-
-renderHangar = function(){
-
-  oldRenderHangar();
-
-  const owned = JSON.parse(
-    localStorage.getItem("skyUnlocked") || '["ASTER"]'
-  );
-
-  document.getElementById(
-    "hangarSelectedName"
-  ).textContent = selected;
-
-  document.getElementById(
-    "hangarCredits"
-  ).textContent = credits;
-
-  document.getElementById(
-    "hangarUnlocked"
-  ).textContent = owned.length + " / " + aircraft.length;
-
-};
-
-renderHangar();
-
-})();
-  
-// =====================================
-// SKY PATROL PRO
-// PART 5 - REALISTIC OCEAN SYSTEM
-// =====================================
-
-(function(){
-
-const oceanCanvas = canvas;
-const oceanCtx = ctx;
-
-let oceanTime = 0;
-
-const oceanWaves = Array.from({length:35},(_,i)=>({
-  x:Math.random()*1000,
-  y:Math.random(),
-  length:35+Math.random()*100,
-  speed:0.3+Math.random()*0.8,
-  alpha:0.08+Math.random()*0.16
-}));
-
-const originalOceanDraw = draw;
-
-draw = function(){
-
-  originalOceanDraw();
-
-  oceanTime += 0.012;
-
-  const horizon = H * 0.83;
-
-  const storm = weather === "STORM";
-  const rainy = weather === "RAIN" || storm;
-  const cloudy = weather === "CLOUDY";
-
-  const oceanGradient = oceanCtx.createLinearGradient(
-    0,horizon,0,H
-  );
-
-  oceanGradient.addColorStop(
-    0,
-    storm ? "#344f61" : "#28677c"
-  );
-
-  oceanGradient.addColorStop(
-    0.45,
-    storm ? "#193d50" : "#14516a"
-  );
-
-  oceanGradient.addColorStop(
-    1,
-    storm ? "#0b2435" : "#082e43"
-  );
-
-  oceanCtx.fillStyle = oceanGradient;
-
-  oceanCtx.fillRect(
-    0,horizon,W,H-horizon
-  );
-
-  // Distant atmospheric haze
-
-  const haze = oceanCtx.createLinearGradient(
-    0,horizon-30,0,horizon+65
-  );
-
-  haze.addColorStop(0,"rgba(190,220,230,0)");
-  haze.addColorStop(0.5,"rgba(190,220,230,.16)");
-  haze.addColorStop(1,"rgba(190,220,230,0)");
-
-  oceanCtx.fillStyle = haze;
-
-  oceanCtx.fillRect(
-    0,horizon-30,W,95
-  );
-
-  // Water reflections
-
-  oceanWaves.forEach((wave,i)=>{
-
-    const x = (
-      wave.x + oceanTime*wave.speed*45
-    ) % (W+wave.length);
-
-    const y = horizon + wave.y*(H-horizon);
-
-    const disturbance = storm ? 2.8 : rainy ? 1.8 : 1;
-
-    oceanCtx.beginPath();
-
-    oceanCtx.moveTo(x,y);
-
-    oceanCtx.quadraticCurveTo(
-      x+wave.length*.5,
-      y+Math.sin(oceanTime+i)*disturbance,
-      x+wave.length,
-      y
-    );
-
-    oceanCtx.strokeStyle =
-      `rgba(190,230,245,${wave.alpha*(storm?1.5:1)})`;
-
-    oceanCtx.lineWidth = 1+wave.y*1.5;
-
-    oceanCtx.stroke();
-
-  });
-
-  // Soft sunlight reflection
-
-  if(weather==="CLEAR" || cloudy){
-
-    const reflection = oceanCtx.createRadialGradient(
-      W*.72,horizon+35,2,
-      W*.72,horizon+35,Math.max(W*.3,100)
-    );
-
-    reflection.addColorStop(
-      0,"rgba(210,240,255,.13)"
-    );
-
-    reflection.addColorStop(
-      1,"rgba(210,240,255,0)"
-    );
-
-    oceanCtx.fillStyle = reflection;
-
-    oceanCtx.fillRect(
-      W*.35,horizon,W*.7,H-horizon
-    );
-
-  }
-
-  // Atmospheric darkening during storms
-
-  if(storm){
-
-    oceanCtx.fillStyle="rgba(5,15,28,.12)";
-
-    oceanCtx.fillRect(
-      0,horizon,W,H-horizon
-    );
-
-  }
-
-};
-
-})();
-
-// =====================================
-// END PART 5
-// =====================================
-  
-// =====================================
-// SKY PATROL PRO
-// PART 6 - ADVANCED AIRCRAFT VISUALS
-// =====================================
-
-(function(){
-
-const aircraftVisuals = {
-  ASTER: {
-    body:"#b9d1df",
-    wing:"#718fa5",
-    detail:"#dff6ff",
-    canopy:"#174e70",
-    shape:0
-  },
-  KESTREL: {
-    body:"#a8b8c8",
-    wing:"#536f8b",
-    detail:"#8ceaff",
-    canopy:"#123f65",
-    shape:1
-  },
-  ZEPHYR: {
-    body:"#d0dce5",
-    wing:"#789db4",
-    detail:"#b4f1ff",
-    canopy:"#145879",
-    shape:2
-  },
-  NOVA: {
-    body:"#d8e5ee",
-    wing:"#53677f",
-    detail:"#a8eaff",
-    canopy:"#163b65",
-    shape:3
-  }
-};
-
-let aircraftTrail = [];
-
-const originalDrawPlane = drawPlane;
-
-drawPlane = function(){
-
-  const style = aircraftVisuals[selected] || aircraftVisuals.ASTER;
-
-  // Flight trail
-
-  aircraftTrail.push({
-    x:plane.x,
-    y:plane.y+35,
-    alpha:0.35
-  });
-
-  if(aircraftTrail.length>14){
-    aircraftTrail.shift();
-  }
-
-  ctx.save();
-
-  aircraftTrail.forEach((p,i)=>{
-
-    ctx.globalAlpha=p.alpha*(i/aircraftTrail.length);
-
-    ctx.fillStyle=style.detail;
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-      p.x,
-      p.y+i*2,
-      2+i*.45,
-      5+i*.8,
-      0,0,Math.PI*2
-    );
-
-    ctx.fill();
-
-  });
-
-  ctx.restore();
-
-  ctx.save();
-
-  ctx.translate(plane.x,plane.y);
-  ctx.rotate(plane.tilt);
-
-  // Main fuselage
-
-  ctx.fillStyle=style.body;
-
-  ctx.beginPath();
-
-  if(style.shape===2){
-
-    ctx.moveTo(0,-43);
-    ctx.lineTo(9,8);
-    ctx.lineTo(43,31);
-    ctx.lineTo(12,27);
-    ctx.lineTo(5,43);
-    ctx.lineTo(-5,43);
-    ctx.lineTo(-12,27);
-    ctx.lineTo(-43,31);
-    ctx.lineTo(-9,8);
-
-  }else if(style.shape===3){
-
-    ctx.moveTo(0,-48);
-    ctx.lineTo(8,12);
-    ctx.lineTo(67,34);
-    ctx.lineTo(60,40);
-    ctx.lineTo(10,31);
-    ctx.lineTo(7,44);
-    ctx.lineTo(-7,44);
-    ctx.lineTo(-10,31);
-    ctx.lineTo(-60,40);
-    ctx.lineTo(-67,34);
-    ctx.lineTo(-8,12);
-
-  }else{
-
-    ctx.moveTo(0,-42);
-    ctx.lineTo(10,13);
-    ctx.lineTo(60,34);
-    ctx.lineTo(55,40);
-    ctx.lineTo(9,30);
-    ctx.lineTo(7,44);
-    ctx.lineTo(-7,44);
-    ctx.lineTo(-9,30);
-    ctx.lineTo(-55,40);
-    ctx.lineTo(-60,34);
-    ctx.lineTo(-10,13);
-
-  }
-
-  ctx.closePath();
-  ctx.fill();
-
-  // Wing surfaces
-
-  ctx.fillStyle=style.wing;
-
-  ctx.beginPath();
-  ctx.moveTo(-10,13);
-  ctx.lineTo(-60,34);
-  ctx.lineTo(-55,40);
-  ctx.lineTo(-9,30);
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(10,13);
-  ctx.lineTo(60,34);
-  ctx.lineTo(55,40);
-  ctx.lineTo(9,30);
-  ctx.fill();
-
-  // Cockpit
-
-  ctx.fillStyle=style.canopy;
-
-  ctx.beginPath();
-
-  ctx.ellipse(
-    0,-12,
-    6,17,
-    0,0,Math.PI*2
-  );
-
-  ctx.fill();
-
-  // Cockpit highlight
-
-  ctx.strokeStyle="rgba(220,250,255,.8)";
-  ctx.lineWidth=1.5;
-
-  ctx.beginPath();
-  ctx.moveTo(-2,-24);
-  ctx.lineTo(2,-17);
-  ctx.stroke();
-
-  // Tail details
-
-  ctx.fillStyle=style.detail;
-
-  ctx.fillRect(-3,30,6,9);
-
-  // Wing markings
-
-  ctx.globalAlpha=.8;
-  ctx.fillStyle=style.detail;
-
-  ctx.fillRect(-43,33,12,2);
-  ctx.fillRect(31,33,12,2);
-
-  ctx.restore();
-
-};
-
-})();
-
-// =====================================
-// END PART 6
-// =====================================
-      
-// =====================================
-// SKY PATROL PRO
-// PART 7 - DYNAMIC ATMOSPHERE
-// =====================================
-
-(function(){
-
-let lightningAlpha = 0;
-let lightningTimer = 0;
-let atmosphereTime = 0;
-
-const originalAtmosphereDraw = draw;
-
-draw = function(){
-
-  originalAtmosphereDraw();
-
-  atmosphereTime += 0.008;
-
-  const storm = weather === "STORM";
-  const rainMode = weather === "RAIN";
-  const cloudy = weather === "CLOUDY";
-
-  // Atmospheric color grading
-
-  let overlay = "rgba(0,0,0,0)";
-
-  if(storm){
-    overlay = "rgba(10,20,40,.16)";
-  }else if(rainMode){
-    overlay = "rgba(35,55,75,.09)";
-  }else if(cloudy){
-    overlay = "rgba(60,75,90,.07)";
-  }
-
-  ctx.fillStyle = overlay;
-  ctx.fillRect(0,0,W,H);
-
-  // Sunlight glow
-
-  if(weather === "CLEAR" || weather === "DYNAMIC"){
-
-    const sunX = W*.78;
-    const sunY = H*.17;
-
-    const pulse = 1 + Math.sin(atmosphereTime)*.035;
-
-    const glow = ctx.createRadialGradient(
-      sunX,sunY,5,
-      sunX,sunY,Math.min(W,H)*.28*pulse
-    );
-
-    glow.addColorStop(0,"rgba(255,244,205,.24)");
-    glow.addColorStop(.35,"rgba(255,230,190,.10)");
-    glow.addColorStop(1,"rgba(255,230,190,0)");
-
-    ctx.fillStyle = glow;
-    ctx.fillRect(
-      sunX-Math.min(W,H)*.3,
-      sunY-Math.min(W,H)*.3,
-      Math.min(W,H)*.6,
-      Math.min(W,H)*.6
-    );
-  }
-
-  // Storm lightning: atmospheric flash only
-
-  if(storm){
-
-    lightningTimer -= .016;
-
-    if(lightningTimer <= 0 && Math.random() < .025){
-
-      lightningAlpha = .16 + Math.random()*.22;
-
-      lightningTimer = 1.5 + Math.random()*4;
-
-    }
-
-    if(lightningAlpha > 0){
-
-      ctx.fillStyle =
-        `rgba(210,230,255,${lightningAlpha})`;
-
-      ctx.fillRect(0,0,W,H);
-
-      lightningAlpha *= .78;
-
-    }
-
-  }else{
-
-    lightningAlpha = 0;
-
-  }
-
-  // Distance haze
-
-  const haze = ctx.createLinearGradient(
-    0,H*.48,
-    0,H*.88
-  );
-
-  haze.addColorStop(0,"rgba(200,225,235,0)");
-  haze.addColorStop(.6,"rgba(200,225,235,.045)");
-  haze.addColorStop(1,"rgba(200,225,235,.11)");
-
-  ctx.fillStyle = haze;
-  ctx.fillRect(0,H*.48,W,H*.4);
-
-};
-
-// Smooth weather transitions
-
-const originalSetWeather = setWeather;
-
-setWeather = function(value){
-
-  originalSetWeather(value);
-
-  const labels = {
-    CLEAR:"CLEAR SKY",
-    CLOUDY:"CLOUDY",
-    RAIN:"RAIN",
-    STORM:"THUNDERSTORM",
-    DYNAMIC:"DYNAMIC WEATHER"
-  };
-
-  document.getElementById("weatherLabel").textContent =
-    labels[value] || value;
-
-};
-
-})();
-
-// =====================================
-// END PART 7
-// =====================================
-  
-// =====================================
-// SKY PATROL PRO
-// PART 8 - ADVANCED AUDIO SYSTEM
-// =====================================
-
-(function(){
-
-let audioContext = null;
-let masterGain = null;
-let engineGain = null;
-let windGain = null;
-let engineOscillator = null;
-let windOscillator = null;
-
-let audioStarted = false;
-
-function initializeAudio(){
-
-  if(audioStarted) return;
-
-  const AudioContextClass =
-    window.AudioContext || window.webkitAudioContext;
-
-  if(!AudioContextClass) return;
-
-  audioContext = new AudioContextClass();
-
-  masterGain = audioContext.createGain();
-  masterGain.gain.value = 0.7;
-  masterGain.connect(audioContext.destination);
-
-  engineGain = audioContext.createGain();
-  engineGain.gain.value = 0;
-
-  engineOscillator = audioContext.createOscillator();
-  engineOscillator.type = "sawtooth";
-  engineOscillator.frequency.value = 75;
-
-  const engineFilter = audioContext.createBiquadFilter();
-  engineFilter.type = "lowpass";
-  engineFilter.frequency.value = 180;
-
-  engineOscillator.connect(engineFilter);
-  engineFilter.connect(engineGain);
-  engineGain.connect(masterGain);
-
-  engineOscillator.start();
-
-  windGain = audioContext.createGain();
-  windGain.gain.value = 0;
-
-  windOscillator = audioContext.createOscillator();
-  windOscillator.type = "triangle";
-  windOscillator.frequency.value = 42;
-
-  windOscillator.connect(windGain);
-  windGain.connect(masterGain);
-
-  windOscillator.start();
-
-  audioStarted = true;
-
-  updateAudioSettings();
-}
-
-function updateAudioSettings(){
-
-  if(!audioContext) return;
-
-  const volume = Number(
-    document.getElementById("volume").value
-  ) / 100;
-
-  const muted = document.getElementById("mute").checked;
-
-  masterGain.gain.setTargetAtTime(
-    muted ? 0 : volume,
-    audioContext.currentTime,
-    0.08
-  );
-
-}
-
-function updateFlightAudio(){
-
-  if(!audioStarted) return;
-
-  const target = running ? 0.045 : 0;
-
-  engineGain.gain.setTargetAtTime(
-    target,
-    audioContext.currentTime,
-    0.25
-  );
-
-  windGain.gain.setTargetAtTime(
-    running ? 0.018 : 0,
-    audioContext.currentTime,
-    0.3
-  );
-
-  const movement =
-    (keys.left || keys.right || keys.ArrowLeft || keys.ArrowRight)
-    ? 12 : 0;
-
-  engineOscillator.frequency.setTargetAtTime(
-    75 + movement,
-    audioContext.currentTime,
-    0.2
-  );
-
-}
-
-function playInterfaceSound(){
-
-  if(!audioStarted || document.getElementById("mute").checked) return;
-
-  const oscillator = audioContext.createOscillator();
-  const gain = audioContext.createGain();
-
-  oscillator.type = "sine";
-  oscillator.frequency.value = 620;
-
-  gain.gain.setValueAtTime(
-    0.035,
-    audioContext.currentTime
-  );
-
-  gain.gain.exponentialRampToValueAtTime(
-    0.001,
-    audioContext.currentTime + 0.09
-  );
-
-  oscillator.connect(gain);
-  gain.connect(masterGain);
-
-  oscillator.start();
-  oscillator.stop(audioContext.currentTime + 0.1);
-
-}
-
-const originalAudioStart = startGame;
-
-startGame = function(){
-
-  initializeAudio();
-
-  if(audioContext && audioContext.state === "suspended"){
-    audioContext.resume();
-  }
-
-  originalAudioStart();
-
-  updateFlightAudio();
-
-};
-
-const originalAudioLoop = update;
-
-update = function(dt){
-
-  originalAudioLoop(dt);
-
-  updateFlightAudio();
-
-};
-
-document.getElementById("volume").addEventListener(
-  "input",
-  updateAudioSettings
-);
-
-document.getElementById("mute").addEventListener(
-  "change",
-  updateAudioSettings
-);
-
-document.querySelectorAll("button").forEach(button=>{
-
-  button.addEventListener("click",()=>{
-
-    initializeAudio();
-
-    if(audioContext && audioContext.state === "suspended"){
-      audioContext.resume();
-    }
-
-    playInterfaceSound();
-
-  });
-
-});
-
-})();
-
-// =====================================
-// END PART 8
-// =====================================
-  
-// =====================================
-// SKY PATROL PRO
-// PART 9 - ARABIC LOCALIZATION
-// =====================================
-
-(function(){
-
-const translations = {
-
-en:{
-home:"HOME",
-hangar:"AIRCRAFT HANGAR",
-settings:"SETTINGS",
-climate:"CLIMATE CONTROL",
-start:"START FLIGHT",
-welcome:"WELCOME PILOT",
-back:"BACK",
-language:"LANGUAGE",
-volume:"MASTER VOLUME",
-mute:"MUTE SOUND",
-clear:"CLEAR",
-cloudy:"CLOUDY",
-rain:"RAIN",
-storm:"STORM",
-dynamic:"DYNAMIC",
-credits:"AVAILABLE CREDITS",
-selected:"SELECTED",
-select:"SELECT AIRCRAFT",
-unlock:"UNLOCK",
-sound:"SOUND SETTINGS"
-},
-
-ar:{
-home:"الرئيسية",
-hangar:"حظيرة الطائرات",
-settings:"الإعدادات",
-climate:"التحكم بالمناخ",
-start:"ابدأ الطيران",
-welcome:"أهلاً أيها الطيار",
-back:"رجوع",
-language:"اللغة",
-volume:"مستوى الصوت",
-mute:"كتم الصوت",
-clear:"سماء صافية",
-cloudy:"غائم",
-rain:"ممطر",
-storm:"عاصفة",
-dynamic:"طقس متغير",
-credits:"الرصيد المتاح",
-selected:"تم الاختيار",
-select:"اختيار الطائرة",
-unlock:"فتح الطائرة",
-sound:"إعدادات الصوت"
-}
-
-};
-
-let currentLanguage =
-localStorage.getItem("skyLanguage") || "en";
-
-function translatePage(){
-
-const t = translations[currentLanguage];
-
-document.documentElement.lang=currentLanguage;
-
-document.documentElement.dir=
-currentLanguage==="ar"?"rtl":"ltr";
-
-document.body.style.fontFamily=
-currentLanguage==="ar"
-?"Tahoma,Arial,sans-serif"
-:"Arial,sans-serif";
-
-const titles={
-home:"SKY PATROL",
-hangar:t.hangar,
-settings:t.settings,
-climate:t.climate
-};
-
-Object.keys(titles).forEach(id=>{
-
-const panel=document.getElementById(id);
-
-if(!panel)return;
-
-const heading=panel.querySelector("h1");
-
-if(heading)heading.textContent=titles[id];
-
-});
-
-const home=document.getElementById("home");
-
-home.querySelector("p").textContent=t.welcome;
-
-const homeButtons=home.querySelectorAll("button");
-
-homeButtons[0].textContent=t.start;
-homeButtons[1].textContent=t.hangar;
-homeButtons[2].textContent=t.settings;
-homeButtons[3].textContent=t.climate;
-
-document.querySelectorAll(".panel > button").forEach(b=>{
-b.textContent=t.back;
-});
-
-const languageLabel=
-document.querySelector("#language")
-.parentElement.querySelector("label");
-
-languageLabel.textContent=t.language;
-
-document.querySelector(
-"#volume"
-).parentElement.querySelector("label").textContent=t.volume;
-
-document.querySelector(
-"#mute"
-).parentElement.querySelector("label").textContent=t.mute;
-
-document.querySelectorAll("#climate .card button")
-.forEach((b,i)=>{
-
-const names=[
-t.clear,t.cloudy,t.rain,t.storm,t.dynamic
-];
-
-b.textContent=names[i];
-
-});
-
-document.getElementById("weatherLabel").textContent=
-({
-CLEAR:t.clear,
-CLOUDY:t.cloudy,
-RAIN:t.rain,
-STORM:t.storm,
-DYNAMIC:t.dynamic
-})[weather];
-
-document.getElementById("language").value=currentLanguage;
-
-renderHangar();
-
-}
-
-document.getElementById("language").addEventListener(
-"change",e=>{
-
-currentLanguage=e.target.value;
-
-localStorage.setItem(
-"skyLanguage",
-currentLanguage
-);
-
-translatePage();
-
-});
-
-const savedVolume=localStorage.getItem("skyVolume");
-
-const savedMute=localStorage.getItem("skyMute");
-
-if(savedVolume!==null){
-
-document.getElementById("volume").value=savedVolume;
-
-document.getElementById("volumeValue").textContent=
-savedVolume+"%";
-
-}
-
-if(savedMute!==null){
-
-document.getElementById("mute").checked=
-savedMute==="true";
-
-}
-
-document.getElementById("volume").addEventListener(
-"input",e=>{
-localStorage.setItem("skyVolume",e.target.value);
-});
-
-document.getElementById("mute").addEventListener(
-"change",e=>{
-localStorage.setItem("skyMute",e.target.checked);
-});
-
-translatePage();
-
-})();
-
-// =====================================
-// END PART 9
-// =====================================
-  /* ==========================================
-   PART 10 - ADVANCED COCKPIT HUD
-========================================== */
-
-(function(){
-
-  if(document.getElementById("sp-cockpit-hud")) return;
-
-  const hud = document.createElement("div");
-  hud.id = "sp-cockpit-hud";
-
-  hud.innerHTML = `
-    <div class="sp-hud-top">
-      <div class="sp-hud-brand">SKY PATROL <small>FLIGHT SYSTEM</small></div>
-      <div class="sp-hud-status">
-        <span class="sp-hud-dot"></span>
-        SYSTEM ONLINE
-      </div>
-    </div>
-
-    <div class="sp-hud-left">
-      <div class="sp-hud-label">FLIGHT STATUS</div>
-      <div class="sp-hud-value">READY</div>
-      <div class="sp-hud-line"></div>
-      <div class="sp-hud-label">AIRSPACE</div>
-      <div class="sp-hud-value">MONITORED</div>
-    </div>
-
-    <div class="sp-hud-right">
-      <div class="sp-hud-label">MISSION</div>
-      <div class="sp-hud-value" id="sp-hud-mission">STANDBY</div>
-      <div class="sp-hud-line"></div>
-      <div class="sp-hud-label">FLIGHT TIME</div>
-      <div class="sp-hud-value" id="sp-hud-time">00:00</div>
-    </div>
-
-    <div class="sp-hud-bottom">
-      <span>SP / FLIGHT COMPUTER</span>
-      <span id="sp-hud-clock">00:00:00</span>
-    </div>
-  `;
-
-  const style = document.createElement("style");
-  style.textContent = `
-    #sp-cockpit-hud{
-      position:absolute;
-      inset:0;
-      z-index:20;
-      pointer-events:none;
-      overflow:hidden;
-      font-family:Arial,sans-serif;
-      color:#b9eaff;
-      text-shadow:0 0 8px rgba(40,170,255,.55);
-    }
-
-    .sp-hud-top{
-      position:absolute;
-      top:12px;
-      left:14px;
-      right:14px;
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      font-size:11px;
-      letter-spacing:2px;
-      opacity:.8;
-    }
-
-    .sp-hud-brand{
-      font-weight:900;
-      font-size:13px;
-    }
-
-    .sp-hud-brand small{
-      display:block;
-      font-size:8px;
-      letter-spacing:2px;
-      opacity:.65;
-      margin-top:3px;
-    }
-
-    .sp-hud-status{
-      font-size:9px;
-      letter-spacing:1px;
-    }
-
-    .sp-hud-dot{
-      display:inline-block;
-      width:6px;
-      height:6px;
-      border-radius:50%;
-      background:#54ffbd;
-      box-shadow:0 0 9px #54ffbd;
-      margin-right:6px;
-      animation:spHudPulse 1.5s infinite;
-    }
-
-    .sp-hud-left,.sp-hud-right{
-      position:absolute;
-      top:26%;
-      padding:10px;
-      min-width:105px;
-      border-top:1px solid rgba(100,210,255,.55);
-      border-bottom:1px solid rgba(100,210,255,.25);
-      background:linear-gradient(90deg,rgba(0,20,35,.25),transparent);
-    }
-
-    .sp-hud-left{left:12px}
-    .sp-hud-right{
-      right:12px;
-      text-align:right;
-      background:linear-gradient(270deg,rgba(0,20,35,.25),transparent);
-    }
-
-    .sp-hud-label{
-      font-size:8px;
-      letter-spacing:1.5px;
-      opacity:.6;
-      margin-bottom:5px;
-    }
-
-    .sp-hud-value{
-      font-size:12px;
-      font-weight:bold;
-      letter-spacing:1px;
-      margin-bottom:10px;
-    }
-
-    .sp-hud-line{
-      height:1px;
-      background:rgba(100,210,255,.3);
-      margin:8px 0;
-    }
-
-    .sp-hud-bottom{
-      position:absolute;
-      bottom:12px;
-      left:14px;
-      right:14px;
-      display:flex;
-      justify-content:space-between;
-      font-size:8px;
-      letter-spacing:1.5px;
-      opacity:.55;
-    }
-
-    @keyframes spHudPulse{
-      50%{opacity:.35}
-    }
-
-    @media(max-width:600px){
-      .sp-hud-left,.sp-hud-right{
-        top:22%;
-        min-width:85px;
-        padding:7px;
-      }
-      .sp-hud-value{font-size:10px}
-      .sp-hud-label{font-size:7px}
-      .sp-hud-top{font-size:9px}
-    }
-  `;
-
-  const game = document.getElementById("game");
-  if(!game) return;
-
-  if(getComputedStyle(game).position === "static"){
-    game.style.position = "relative";
-  }
-
-  game.appendChild(style);
-  game.appendChild(hud);
-
-  let startTime = 0;
-
-  function updateHUD(){
-    const now = new Date();
-
-    document.getElementById("sp-hud-clock").textContent =
-      now.toLocaleTimeString("en-GB",{hour12:false});
-
-    const playing = typeof gameRunning !== "undefined" && gameRunning;
-
-    if(playing){
-      if(!startTime) startTime = Date.now();
-
-      const elapsed = Math.floor((Date.now()-startTime)/1000);
-      const minutes = String(Math.floor(elapsed/60)).padStart(2,"0");
-      const seconds = String(elapsed%60).padStart(2,"0");
-
-      document.getElementById("sp-hud-time").textContent =
-        minutes+":"+seconds;
-
-      document.getElementById("sp-hud-mission").textContent = "IN PROGRESS";
-    }else{
-      startTime = 0;
-      document.getElementById("sp-hud-time").textContent = "00:00";
-      document.getElementById("sp-hud-mission").textContent = "STANDBY";
-    }
-
-    requestAnimationFrame(updateHUD);
-  }
-
-  updateHUD();
-
-})();
+function updateRain(dt){if(!rain.visible)return;const a=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let x=a.array[i*3],y=a.array[i*3+1],z=a.array[i*3+2];y-=dt*(130+weatherBlend*110);x+=dt*(22*weatherBlend);if(y<-20){y=rand(160,370);x=rand(-360,360);z=rand(-430,120);}a.array[i*3]=x;a.array[i*3+1]=y;a.array[i*3+2]=z;}a.needsUpdate=true;rain.position.set(player.position.x,player.position.y,player.position.z);}
+function updateCamera(dt){const f=V(Math.sin(yaw),0,-Math.cos(yaw));let desired;if(cockpitMode){desired=player.position.clone().add(V(0,2.0,0)).add(f.clone().multiplyScalar(1.0));camera.position.lerp(desired,Math.min(1,dt*8));camera.fov=62;}else{const back=f.clone().multiplyScalar(-(viewMode===1?34:viewMode===2?15:23));desired=player.position.clone().add(back).add(V(0,viewMode===1?14:9,0));camera.position.lerp(desired,Math.min(1,dt*3.2));camera.fov=viewMode===1?72:viewMode===2?57:64;}camera.lookAt(player.position.clone().add(f.multiplyScalar(cockpitMode?260:30)).add(V(0,2,0)));camera.updateProjectionMatrix();if(cockpitMode){$('cockpitSpeed').textContent=String(Math.round(throttle*(PLANES.find(p=>p.id===state.selected)?.speed||94)/100)).padStart(3,'0');$('cockpitAlt').textContent=String(Math.round(player.position.y)).padStart(3,'0');$('cockpitHeading').textContent=String(Math.round(((THREE.MathUtils.radToDeg(yaw)%360)+360)%360)).padStart(3,'0')+'°';}}
+function updateWeather(dt){setWeatherLook(dt);oceanMat.uniforms.uTime.value+=dt;lightningTimer-=dt;if(weatherBlend>.78&&lightningTimer<=0){lightningTimer=rand(7,17);lightningFlash=.22;}if(lightningFlash>0){lightningFlash-=dt;$('flash').style.opacity=String(Math.max(0,lightningFlash)*1.3);}else $('flash').style.opacity='0';}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-lastTime)/1000||0);lastTime=now;frameCount++;if(running&&!paused){updateFlight(dt);updateRain(dt);updateWeather(dt);}else{oceanMat.uniforms.uTime.value+=dt*.2;setWeatherLook(dt);updateRain(dt*.35);}updateCamera(dt);if(shake>0){camera.position.x+=rand(-shake,shake);camera.position.y+=rand(-shake,shake);shake=Math.max(0,shake-dt*.6);}renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+
+function applyQuality(){const mobile=matchMedia('(max-width:700px)').matches;const ratio=state.quality==='high'?Math.min(devicePixelRatio||1,1.8):state.quality==='balanced'?Math.min(devicePixelRatio||1,1.15):Math.min(devicePixelRatio||1,mobile?1.35:1.7);renderer.setPixelRatio(ratio);renderer.shadowMap.enabled=state.quality!=='balanced';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setSize(innerWidth,innerHeight);}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyQuality();}
+window.addEventListener('resize',resize);applyQuality();
+
+// Initial UI state
+renderMenu();showPage('home');updateHud();setWeatherLook(.1);$('menuScreen').hidden=false;$('pauseScreen').hidden=true;
 </script>
 </body>
 </html>
-
